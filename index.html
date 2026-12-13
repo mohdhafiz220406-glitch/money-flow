@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Money Flow — Pengurusan Kewangan Peribadi</title>
+    <!-- Google Fonts: Plus Jakarta Sans (Gaya Moden SaaS / Tolong.my) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <!-- Pustaka Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- Top Navbar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="brand">
+                <div class="brand-logo">💸</div>
+                <div>
+                    <span class="brand-name">MoneyFlow<span class="brand-dot">.my</span></span>
+                    <span class="brand-tag">Personal Finance</span>
+                </div>
+            </div>
+
+            <div class="nav-actions">
+                <div class="select-wrapper">
+                    <select id="cycleSelect" title="Pilih Kitaran Pengiraan"></select>
+                </div>
+                <button id="newCycleBtn" class="btn btn-primary">
+                    <span>+</span> Kitaran Baru
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <!-- Notifikasi Automatik Cukup 30 Hari -->
+        <div id="cycleAlert" class="alert hidden"></div>
+
+        <!-- Tajuk Seksyen -->
+        <div class="page-header">
+            <div>
+                <h1 id="activeCycleName">Memuatkan...</h1>
+                <p class="subtitle">Pantau aliran tunai harian dan kemajuan tabung sasaran anda secara masa nyata.</p>
+            </div>
+            <div class="status-pill" id="cycleStatusBadge">
+                <span class="dot"></span> Status: Aktif
+            </div>
+        </div>
+
+        <!-- Kad Ringkasan (KPI Cards) -->
+        <section class="kpi-grid">
+            <div class="card kpi-card">
+                <div class="kpi-header">
+                    <span class="kpi-label">Kemajuan Kitaran</span>
+                    <span class="kpi-icon indigo">📅</span>
+                </div>
+                <h2 id="cycleProgressText">0 / 30 Hari</h2>
+                <span class="kpi-foot">Tempoh rekod bulanan</span>
+            </div>
+
+            <div class="card kpi-card">
+                <div class="kpi-header">
+                    <span class="kpi-label">Jumlah Duit Masuk</span>
+                    <span class="kpi-icon emerald">↗</span>
+                </div>
+                <h2 id="totalInText" class="text-emerald">RM 0.00</h2>
+                <span class="kpi-foot">Keseluruhan aliran masuk</span>
+            </div>
+
+            <div class="card kpi-card">
+                <div class="kpi-header">
+                    <span class="kpi-label">Jumlah Duit Keluar</span>
+                    <span class="kpi-icon rose">↘</span>
+                </div>
+                <h2 id="totalOutText" class="text-rose">RM 0.00</h2>
+                <span class="kpi-foot">Keseluruhan perbelanjaan</span>
+            </div>
+
+            <div class="card kpi-card highlight-card">
+                <div class="kpi-header">
+                    <span class="kpi-label">Baki Bersih (Auto-Kira)</span>
+                    <span class="kpi-icon white">💰</span>
+                </div>
+                <h2 id="netBalanceText">RM 0.00</h2>
+                <span class="kpi-foot">Lebihan tunai semasa</span>
+            </div>
+        </section>
+
+        <!-- Susun Atur Utama -->
+        <div class="main-grid">
+            <!-- Kolum Kiri: Borang Input & Jadual Rekod -->
+            <div class="left-column">
+                <section class="card">
+                    <div class="card-title-group">
+                        <h3>Rekod Transaksi Harian</h3>
+                        <p>Masukkan aliran tunai untuk hari ke-1 hingga ke-30.</p>
+                    </div>
+
+                    <form id="entryForm" class="form-group">
+                        <div class="form-row">
+                            <div class="input-block">
+                                <label for="entryDay">Hari Ke- (1 - 30)</label>
+                                <input type="number" id="entryDay" min="1" max="30" required>
+                            </div>
+                            <div class="input-block">
+                                <label for="entryDate">Tarikh</label>
+                                <input type="date" id="entryDate" required>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="input-block">
+                                <label for="entryType">Jenis Aliran</label>
+                                <select id="entryType">
+                                    <option value="IN">Duit Masuk (+)</option>
+                                    <option value="OUT">Duit Keluar (-)</option>
+                                </select>
+                            </div>
+                            <div class="input-block">
+                                <label for="entryAmount">Jumlah (RM)</label>
+                                <input type="number" id="entryAmount" step="0.01" min="0.01" placeholder="0.00" required>
+                            </div>
+                        </div>
+
+                        <div class="input-block">
+                            <label for="entryNote">Catatan / Sumber (Pilihan)</label>
+                            <input type="text" id="entryNote" placeholder="Contoh: Untung jualan, Makan, Minyak">
+                        </div>
+
+                        <button type="submit" class="btn btn-primary full-width">Simpan Rekod Harian</button>
+                    </form>
+                </section>
+
+                <section class="card">
+                    <div class="section-header">
+                        <div>
+                            <h3>Sejarah Kitaran</h3>
+                            <p class="small-muted">Senarai transaksi yang telah direkodkan</p>
+                        </div>
+                        <button id="exportCsvBtn" class="btn btn-outline btn-sm">⬇ Eksport CSV</button>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Hari</th>
+                                    <th>Tarikh</th>
+                                    <th>Catatan</th>
+                                    <th>Jumlah</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody id="entriesTableBody">
+                                <!-- Dijana oleh JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Kolum Kanan: Graf Garis & Target Tabung -->
+            <div class="right-column">
+                <!-- Graf Garis Interaktif -->
+                <section class="card">
+                    <div class="section-header">
+                        <div>
+                            <h3>Analisis Trend Aliran Tunai</h3>
+                            <p class="small-muted">Visualisasi graf garis pergerakan wang anda</p>
+                        </div>
+                        <div class="segmented-control">
+                            <button id="tabMonthly" class="seg-btn active">Sebulan (30 Hari)</button>
+                            <button id="tabYearly" class="seg-btn">Setahun (12 Bulan)</button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="moneyChart"></canvas>
+                    </div>
+                </section>
+
+                <!-- Target Tabung -->
+                <section class="card">
+                    <div class="section-header">
+                        <div>
+                            <h3>Target Tabung Simpanan</h3>
+                            <p class="small-muted">Tetapkan matlamat kewangan anda</p>
+                        </div>
+                        <button id="addGoalBtn" class="btn btn-soft btn-sm">+ Tabung Baru</button>
+                    </div>
+                    <div id="goalsList" class="goals-list">
+                        <!-- Kad tabung dijana oleh JS -->
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal: Cipta Kitaran Baru -->
+    <div id="cycleModal" class="modal hidden">
+        <div class="modal-content">
+            <h3>Cipta Pengiraan Baru</h3>
+            <p class="modal-desc">Namakan pengiraan 30 hari anda secara manual (contoh: Bajet Januari 2027).</p>
+            <form id="cycleForm" class="form-group">
+                <div class="input-block">
+                    <label for="manualCycleName">Nama Pengiraan</label>
+                    <input type="text" id="manualCycleName" placeholder="Masukkan nama pengiraan..." required>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline close-modal">Batal</button>
+                    <button type="submit" class="btn btn-primary">Mula Kiraan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Tambah Target Tabung -->
+    <div id="goalModal" class="modal hidden">
+        <div class="modal-content">
+            <h3>Tambah Target Tabung</h3>
+            <p class="modal-desc">Cipta tabung baharu untuk menjejak sasaran simpanan anda.</p>
+            <form id="goalForm" class="form-group">
+                <div class="input-block">
+                    <label for="goalName">Nama Target</label>
+                    <input type="text" id="goalName" placeholder="Contoh: Basikal" required>
+                </div>
+                <div class="form-row">
+                    <div class="input-block">
+                        <label for="goalTarget">Sasaran (RM)</label>
+                        <input type="number" id="goalTarget" step="0.01" min="1" placeholder="400" required>
+                    </div>
+                    <div class="input-block">
+                        <label for="goalInitial">Simpanan Awal (RM)</label>
+                        <input type="number" id="goalInitial" step="0.01" min="0" value="0" required>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline close-modal">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan Tabung</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
