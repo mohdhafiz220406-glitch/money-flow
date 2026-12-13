@@ -1,4 +1,9 @@
-const STORAGE_KEY = 'money_flow_saas_v2';
+const STORAGE_KEY = 'money_flow_saas_v4';
+
+const MONTH_NAMES = [
+    'Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun',
+    'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'
+];
 
 // Data Permulaan (Default)
 let appData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
@@ -35,6 +40,22 @@ function formatRM(amount) {
     return 'RM ' + parseFloat(amount).toFixed(2);
 }
 
+function getAvailableYears() {
+    const currentYear = new Date().getFullYear();
+    const yearsSet = new Set([currentYear, currentYear - 1]);
+
+    appData.cycles.forEach(cycle => {
+        cycle.entries.forEach(e => {
+            if (e.date) {
+                const y = new Date(e.date).getFullYear();
+                if (!isNaN(y)) yearsSet.add(y);
+            }
+        });
+    });
+
+    return Array.from(yearsSet).sort((a, b) => b - a);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('entryDate').valueAsDate = new Date();
     setupEventListeners();
@@ -52,6 +73,7 @@ function setupEventListeners() {
     // Modal Kitaran Baru
     document.getElementById('newCycleBtn').addEventListener('click', () => {
         document.getElementById('cycleModal').classList.remove('hidden');
+        document.getElementById('manualCycleName').focus();
     });
 
     document.getElementById('cycleForm').addEventListener('submit', (e) => {
@@ -71,6 +93,44 @@ function setupEventListeners() {
 
         document.getElementById('manualCycleName').value = '';
         document.getElementById('cycleModal').classList.add('hidden');
+        renderAll();
+    });
+
+    // Edit Nama Kitaran Aktif
+    document.getElementById('editCycleBtn').addEventListener('click', () => {
+        const activeCycle = getActiveCycle();
+        document.getElementById('editCycleNameInput').value = activeCycle.name;
+        document.getElementById('editCycleModal').classList.remove('hidden');
+        document.getElementById('editCycleNameInput').focus();
+    });
+
+    document.getElementById('editCycleForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const newName = document.getElementById('editCycleNameInput').value.trim();
+        if (!newName) return;
+
+        const activeCycle = getActiveCycle();
+        activeCycle.name = newName;
+        saveData();
+
+        document.getElementById('editCycleModal').classList.add('hidden');
+        renderAll();
+    });
+
+    // Padam Kitaran Aktif
+    document.getElementById('deleteCycleBtn').addEventListener('click', () => {
+        if (appData.cycles.length <= 1) {
+            alert("Sekurang-kurangnya satu kitaran mesti kekal. Cipta kitaran baharu dahulu jika mahu memadam kitaran ini.");
+            return;
+        }
+
+        const activeCycle = getActiveCycle();
+        const confirmed = confirm(`Padam kitaran "${activeCycle.name}" dan semua rekod transaksi di dalamnya? Tindakan ini tidak boleh diundur.`);
+        if (!confirmed) return;
+
+        appData.cycles = appData.cycles.filter(c => c.id !== activeCycle.id);
+        appData.activeCycleId = appData.cycles[0].id;
+        saveData();
         renderAll();
     });
 
@@ -106,6 +166,36 @@ function setupEventListeners() {
         renderAll();
     });
 
+    // Filter Sejarah Transaksi (Skop, Bulan, Tahun)
+    document.getElementById('filterScope').addEventListener('change', renderEntriesTable);
+    document.getElementById('filterMonth').addEventListener('change', renderEntriesTable);
+    document.getElementById('filterYear').addEventListener('change', renderEntriesTable);
+
+    // Filter Graf (Bulan & Tahun)
+    document.getElementById('chartMonthFilter').addEventListener('change', renderChart);
+    document.getElementById('chartYearFilter').addEventListener('change', renderChart);
+
+    // Tab Graf Garis (Sebulan vs Setahun)
+    document.getElementById('tabMonthly').addEventListener('click', () => {
+        currentChartMode = 'monthly';
+        document.getElementById('tabMonthly').classList.add('active');
+        document.getElementById('tabYearly').classList.remove('active');
+        
+        document.getElementById('chartMonthFilter').classList.remove('hidden');
+        document.getElementById('chartYearFilter').classList.add('hidden');
+        renderChart();
+    });
+
+    document.getElementById('tabYearly').addEventListener('click', () => {
+        currentChartMode = 'yearly';
+        document.getElementById('tabYearly').classList.add('active');
+        document.getElementById('tabMonthly').classList.remove('active');
+        
+        document.getElementById('chartYearFilter').classList.remove('hidden');
+        document.getElementById('chartMonthFilter').classList.add('hidden');
+        renderChart();
+    });
+
     // Modal Target Tabung
     document.getElementById('addGoalBtn').addEventListener('click', () => {
         document.getElementById('goalModal').classList.remove('hidden');
@@ -137,27 +227,13 @@ function setupEventListeners() {
         });
     });
 
-    // Tab Graf Garis (Sebulan vs Setahun)
-    document.getElementById('tabMonthly').addEventListener('click', () => {
-        currentChartMode = 'monthly';
-        document.getElementById('tabMonthly').classList.add('active');
-        document.getElementById('tabYearly').classList.remove('active');
-        renderChart();
-    });
-
-    document.getElementById('tabYearly').addEventListener('click', () => {
-        currentChartMode = 'yearly';
-        document.getElementById('tabYearly').classList.add('active');
-        document.getElementById('tabMonthly').classList.remove('active');
-        renderChart();
-    });
-
     // Eksport CSV
-    document.getElementById('exportCsvBtn').addEventListener('click', exportCycleToCSV);
+    document.getElementById('exportCsvBtn').addEventListener('click', exportFilteredToCSV);
 }
 
 function renderAll() {
     renderCycleDropdown();
+    populateYearDropdowns();
     renderDashboardStats();
     renderEntriesTable();
     renderGoals();
@@ -174,6 +250,40 @@ function renderCycleDropdown() {
         if (cycle.id === appData.activeCycleId) opt.selected = true;
         select.appendChild(opt);
     });
+}
+
+function populateYearDropdowns() {
+    const years = getAvailableYears();
+    const tableYearSelect = document.getElementById('filterYear');
+    const chartYearSelect = document.getElementById('chartYearFilter');
+
+    const prevTableYear = tableYearSelect.value;
+    const prevChartYear = chartYearSelect.value;
+
+    tableYearSelect.innerHTML = `<option value="ALL">Semua Tahun</option>`;
+    chartYearSelect.innerHTML = '';
+
+    years.forEach(y => {
+        const opt1 = document.createElement('option');
+        opt1.value = y;
+        opt1.textContent = `Tahun ${y}`;
+        tableYearSelect.appendChild(opt1);
+
+        const opt2 = document.createElement('option');
+        opt2.value = y;
+        opt2.textContent = `Tahun ${y}`;
+        chartYearSelect.appendChild(opt2);
+    });
+
+    if (prevTableYear && Array.from(tableYearSelect.options).some(o => o.value === prevTableYear)) {
+        tableYearSelect.value = prevTableYear;
+    }
+
+    if (prevChartYear && Array.from(chartYearSelect.options).some(o => o.value === prevChartYear)) {
+        chartYearSelect.value = prevChartYear;
+    } else {
+        chartYearSelect.value = new Date().getFullYear().toString();
+    }
 }
 
 function renderDashboardStats() {
@@ -216,17 +326,55 @@ function renderDashboardStats() {
     }
 }
 
+function getFilteredEntries() {
+    const scope = document.getElementById('filterScope').value;
+    const selectedMonth = document.getElementById('filterMonth').value;
+    const selectedYear = document.getElementById('filterYear').value;
+
+    let pool = [];
+    if (scope === 'cycle') {
+        const activeCycle = getActiveCycle();
+        pool = activeCycle.entries.map(e => ({ ...e, cycleId: activeCycle.id }));
+    } else {
+        appData.cycles.forEach(c => {
+            c.entries.forEach(e => {
+                pool.push({ ...e, cycleId: c.id, cycleName: c.name });
+            });
+        });
+    }
+
+    return pool.filter(entry => {
+        const d = new Date(entry.date);
+        const matchMonth = selectedMonth === 'ALL' || d.getMonth() === parseInt(selectedMonth);
+        const matchYear = selectedYear === 'ALL' || d.getFullYear() === parseInt(selectedYear);
+        return matchMonth && matchYear;
+    });
+}
+
 function renderEntriesTable() {
-    const cycle = getActiveCycle();
+    const filtered = getFilteredEntries();
     const tbody = document.getElementById('entriesTableBody');
+    const summaryEl = document.getElementById('filterSummary');
     tbody.innerHTML = '';
 
-    if (cycle.entries.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#64748b; padding: 20px;">Tiada rekod lagi untuk kitaran ini.</td></tr>`;
+    let sumIn = 0;
+    let sumOut = 0;
+    filtered.forEach(e => {
+        if (e.type === 'IN') sumIn += e.amount;
+        else sumOut += e.amount;
+    });
+
+    summaryEl.innerHTML = `
+        <span><strong>${filtered.length}</strong> rekod dijumpai</span>
+        <span>Masuk: <strong class="text-emerald">${formatRM(sumIn)}</strong> | Keluar: <strong class="text-rose">${formatRM(sumOut)}</strong></span>
+    `;
+
+    if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#64748b; padding: 20px;">Tiada rekod sepadan dengan tapisan bulan/tahun ini.</td></tr>`;
         return;
     }
 
-    cycle.entries.forEach(entry => {
+    filtered.forEach(entry => {
         const tr = document.createElement('tr');
         const isIncome = entry.type === 'IN';
         tr.innerHTML = `
@@ -237,15 +385,16 @@ function renderEntriesTable() {
                 ${isIncome ? '+' : '-'} ${formatRM(entry.amount)}
             </td>
             <td style="text-align:right;">
-                <button class="delete-btn" onclick="deleteEntry('${entry.id}')" title="Padam Rekod">✕</button>
+                <button class="delete-btn" onclick="deleteEntry('${entry.cycleId}', '${entry.id}')" title="Padam Rekod">✕</button>
             </td>
         `;
         tbody.appendChild(tr);
     });
 }
 
-function deleteEntry(entryId) {
-    const cycle = getActiveCycle();
+function deleteEntry(cycleId, entryId) {
+    const cycle = appData.cycles.find(c => c.id === cycleId);
+    if (!cycle) return;
     cycle.entries = cycle.entries.filter(e => e.id !== entryId);
     saveData();
     renderAll();
@@ -314,14 +463,13 @@ function deleteGoal(goalId) {
     renderGoals();
 }
 
-// Graf Garis (Line Chart) untuk Kedua-dua Sebulan & Setahun
 function renderChart() {
     const ctx = document.getElementById('moneyChart').getContext('2d');
+    const chartSubtitle = document.getElementById('chartSubtitle');
     if (moneyChart) {
         moneyChart.destroy();
     }
 
-    // Kecerunan (Gradient) Moden di bawah garisan
     const gradientIn = ctx.createLinearGradient(0, 0, 0, 280);
     gradientIn.addColorStop(0, 'rgba(79, 70, 229, 0.25)');
     gradientIn.addColorStop(1, 'rgba(79, 70, 229, 0.0)');
@@ -335,19 +483,45 @@ function renderChart() {
     let dataOut = [];
 
     if (currentChartMode === 'monthly') {
-        const cycle = getActiveCycle();
-        labels = Array.from({ length: 30 }, (_, i) => `H${i + 1}`);
-        dataIn = new Array(30).fill(0);
-        dataOut = new Array(30).fill(0);
+        const monthFilter = document.getElementById('chartMonthFilter').value;
 
-        cycle.entries.forEach(e => {
-            if (e.day >= 1 && e.day <= 30) {
-                if (e.type === 'IN') dataIn[e.day - 1] += e.amount;
-                else dataOut[e.day - 1] += e.amount;
-            }
-        });
+        if (monthFilter === 'CYCLE') {
+            const cycle = getActiveCycle();
+            chartSubtitle.textContent = `Trend harian bagi kitaran: ${cycle.name}`;
+            labels = Array.from({ length: 30 }, (_, i) => `H${i + 1}`);
+            dataIn = new Array(30).fill(0);
+            dataOut = new Array(30).fill(0);
+
+            cycle.entries.forEach(e => {
+                if (e.day >= 1 && e.day <= 30) {
+                    if (e.type === 'IN') dataIn[e.day - 1] += e.amount;
+                    else dataOut[e.day - 1] += e.amount;
+                }
+            });
+        } else {
+            const selectedMonthIdx = parseInt(monthFilter);
+            const currentYear = parseInt(document.getElementById('chartYearFilter').value) || new Date().getFullYear();
+            chartSubtitle.textContent = `Trend harian bulan ${MONTH_NAMES[selectedMonthIdx]} ${currentYear}`;
+            
+            labels = Array.from({ length: 31 }, (_, i) => `${i + 1}`);
+            dataIn = new Array(31).fill(0);
+            dataOut = new Array(31).fill(0);
+
+            appData.cycles.forEach(cycle => {
+                cycle.entries.forEach(e => {
+                    const d = new Date(e.date);
+                    if (d.getMonth() === selectedMonthIdx && d.getFullYear() === currentYear) {
+                        const dayOfMonth = d.getDate() - 1;
+                        if (e.type === 'IN') dataIn[dayOfMonth] += e.amount;
+                        else dataOut[dayOfMonth] += e.amount;
+                    }
+                });
+            });
+        }
     } else {
-        const currentYear = new Date().getFullYear();
+        const selectedYear = parseInt(document.getElementById('chartYearFilter').value) || new Date().getFullYear();
+        chartSubtitle.textContent = `Ringkasan aliran tunai bulanan sepanjang tahun ${selectedYear}`;
+        
         labels = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogos', 'Sep', 'Okt', 'Nov', 'Dis'];
         dataIn = new Array(12).fill(0);
         dataOut = new Array(12).fill(0);
@@ -355,7 +529,7 @@ function renderChart() {
         appData.cycles.forEach(cycle => {
             cycle.entries.forEach(e => {
                 const entryDate = new Date(e.date);
-                if (entryDate.getFullYear() === currentYear) {
+                if (entryDate.getFullYear() === selectedYear) {
                     const m = entryDate.getMonth();
                     if (e.type === 'IN') dataIn[m] += e.amount;
                     else dataOut[m] += e.amount;
@@ -428,22 +602,22 @@ function renderChart() {
     });
 }
 
-function exportCycleToCSV() {
-    const cycle = getActiveCycle();
-    if (cycle.entries.length === 0) {
-        alert("Tiada data untuk dieksport.");
+function exportFilteredToCSV() {
+    const filtered = getFilteredEntries();
+    if (filtered.length === 0) {
+        alert("Tiada data untuk dieksport bagi tapisan semasa.");
         return;
     }
 
     let csvContent = "data:text/csv;charset=utf-8,Hari,Tarikh,Jenis,Jumlah (RM),Catatan\n";
-    cycle.entries.forEach(e => {
+    filtered.forEach(e => {
         csvContent += `${e.day},${e.date},${e.type},${e.amount.toFixed(2)},"${e.note}"\n`;
     });
 
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `${cycle.name.replace(/\s+/g, '_')}.csv`);
+    link.setAttribute("download", `MoneyFlow_Rekod_${new Date().toISOString().slice(0,10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
