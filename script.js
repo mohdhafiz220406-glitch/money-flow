@@ -15,6 +15,8 @@ let appData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
             entries: []
         }
     ],
+
+    goals: []
 };
 
 let moneyChart = null;
