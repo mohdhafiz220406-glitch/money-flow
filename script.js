@@ -5,7 +5,7 @@ const MONTH_NAMES = [
     'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'
 ];
 
-// Data Permulaan (Default)
+// Data Permulaan (Default) — Tabung bermula kosong supaya pengguna tambah sendiri
 let appData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
     activeCycleId: 'cycle-1',
     cycles: [
@@ -15,7 +15,6 @@ let appData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
             entries: []
         }
     ],
-
     goals: []
 };
 
@@ -174,7 +173,7 @@ function setupEventListeners() {
         currentChartMode = 'monthly';
         document.getElementById('tabMonthly').classList.add('active');
         document.getElementById('tabYearly').classList.remove('active');
-        
+
         document.getElementById('chartMonthFilter').classList.remove('hidden');
         document.getElementById('chartYearFilter').classList.add('hidden');
         renderChart();
@@ -184,7 +183,7 @@ function setupEventListeners() {
         currentChartMode = 'yearly';
         document.getElementById('tabYearly').classList.add('active');
         document.getElementById('tabMonthly').classList.remove('active');
-        
+
         document.getElementById('chartYearFilter').classList.remove('hidden');
         document.getElementById('chartMonthFilter').classList.add('hidden');
         renderChart();
@@ -496,7 +495,7 @@ function renderChart() {
             const selectedMonthIdx = parseInt(monthFilter);
             const currentYear = parseInt(document.getElementById('chartYearFilter').value) || new Date().getFullYear();
             chartSubtitle.textContent = `Trend harian bulan ${MONTH_NAMES[selectedMonthIdx]} ${currentYear}`;
-            
+
             labels = Array.from({ length: 31 }, (_, i) => `${i + 1}`);
             dataIn = new Array(31).fill(0);
             dataOut = new Array(31).fill(0);
@@ -515,7 +514,7 @@ function renderChart() {
     } else {
         const selectedYear = parseInt(document.getElementById('chartYearFilter').value) || new Date().getFullYear();
         chartSubtitle.textContent = `Ringkasan aliran tunai bulanan sepanjang tahun ${selectedYear}`;
-        
+
         labels = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogos', 'Sep', 'Okt', 'Nov', 'Dis'];
         dataIn = new Array(12).fill(0);
         dataOut = new Array(12).fill(0);
