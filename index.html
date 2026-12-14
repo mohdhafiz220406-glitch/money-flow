@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Money Flow — Pengurusan Kewangan Peribadi</title>
+    <title>Money Flow — Personal Finance Management</title>
     <!-- Google Fonts: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <!-- Pustaka Chart.js -->
+    <!-- Chart.js Library -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
@@ -26,159 +26,159 @@
 
             <div class="nav-actions">
                 <div class="select-wrapper">
-                    <select id="cycleSelect" title="Pilih Kitaran Pengiraan"></select>
+                    <select id="cycleSelect" title="Select Calculation Cycle"></select>
                 </div>
-                <button id="editCycleBtn" class="btn btn-outline btn-sm" title="Edit Nama Kitaran Aktif">
-                    ✎ Edit Nama
+                <button id="editCycleBtn" class="btn btn-outline btn-sm" title="Edit Active Cycle Name">
+                    ✎ Edit Name
                 </button>
-                <button id="deleteCycleBtn" class="btn btn-danger-soft btn-sm" title="Padam Kitaran Aktif">
-                    🗑 Padam
+                <button id="deleteCycleBtn" class="btn btn-danger-soft btn-sm" title="Delete Active Cycle">
+                    🗑 Delete
                 </button>
                 <button id="newCycleBtn" class="btn btn-primary">
-                    <span>+</span> Kitaran Baru
+                    <span>+</span> New Transaction
                 </button>
             </div>
         </div>
     </nav>
 
     <main class="container">
-        <!-- Notifikasi Automatik Cukup 30 Hari -->
+        <!-- Automatic 30-Day Completion Notification -->
         <div id="cycleAlert" class="alert hidden"></div>
 
-        <!-- Tajuk Seksyen -->
+        <!-- Section Heading -->
         <div class="page-header">
             <div>
-                <h1 id="activeCycleName">Memuatkan...</h1>
-                <p class="subtitle">Pantau aliran tunai harian dan kemajuan tabung sasaran anda secara masa nyata.</p>
+                <h1 id="activeCycleName">Loading...</h1>
+                <p class="subtitle">Monitor your daily cash flow and savings goal progress in real time.</p>
             </div>
             <div class="status-pill" id="cycleStatusBadge">
-                <span class="dot"></span> Status: Aktif
+                <span class="dot"></span> Status: Active
             </div>
         </div>
 
-        <!-- Kad Ringkasan (KPI Cards) -->
+        <!-- Summary Cards (KPI Cards) -->
         <section class="kpi-grid">
             <div class="card kpi-card">
                 <div class="kpi-header">
-                    <span class="kpi-label">Kemajuan Kitaran</span>
+                    <span class="kpi-label">Cash Flow Progress</span>
                     <span class="kpi-icon indigo">📅</span>
                 </div>
-                <h2 id="cycleProgressText">0 / 30 Hari</h2>
-                <span class="kpi-foot">Tempoh rekod bulanan</span>
+                <h2 id="cycleProgressText">0 / 30 Days</h2>
+                <span class="kpi-foot">Monthly recording period</span>
             </div>
 
             <div class="card kpi-card">
                 <div class="kpi-header">
-                    <span class="kpi-label">Jumlah Duit Masuk</span>
+                    <span class="kpi-label">Total Money In</span>
                     <span class="kpi-icon emerald">↗</span>
                 </div>
                 <h2 id="totalInText" class="text-emerald">RM 0.00</h2>
-                <span class="kpi-foot">Keseluruhan aliran masuk</span>
+                <span class="kpi-foot">Total incoming cash flow</span>
             </div>
 
             <div class="card kpi-card">
                 <div class="kpi-header">
-                    <span class="kpi-label">Jumlah Duit Keluar</span>
+                    <span class="kpi-label">Total Money Out</span>
                     <span class="kpi-icon rose">↘</span>
                 </div>
                 <h2 id="totalOutText" class="text-rose">RM 0.00</h2>
-                <span class="kpi-foot">Keseluruhan perbelanjaan</span>
+                <span class="kpi-foot">Total expenses</span>
             </div>
 
             <div class="card kpi-card highlight-card">
                 <div class="kpi-header">
-                    <span class="kpi-label">Baki Bersih (Auto-Kira)</span>
+                    <span class="kpi-label">Net Balance (Auto-Calculated)</span>
                     <span class="kpi-icon white">💰</span>
                 </div>
                 <h2 id="netBalanceText">RM 0.00</h2>
-                <span class="kpi-foot">Lebihan tunai semasa</span>
+                <span class="kpi-foot">Current cash surplus</span>
             </div>
         </section>
 
-        <!-- Susun Atur Utama -->
+        <!-- Main Layout -->
         <div class="main-grid">
-            <!-- Kolum Kiri: Borang Input & Jadual Rekod -->
+            <!-- Left Column: Input Form & Records Table -->
             <div class="left-column">
                 <section class="card">
                     <div class="card-title-group">
-                        <h3>Rekod Transaksi Harian</h3>
-                        <p>Masukkan aliran tunai untuk hari ke-1 hingga ke-30.</p>
+                        <h3>Daily Transaction Records</h3>
+                        <p>Enter cash flow for days 1 to 30.</p>
                     </div>
 
                     <form id="entryForm" class="form-group">
                         <div class="form-row">
                             <div class="input-block">
-                                <label for="entryDay">Hari Ke- (1 - 30)</label>
+                                <label for="entryDay">Day (1 - 30)</label>
                                 <input type="number" id="entryDay" min="1" max="30" required>
                             </div>
                             <div class="input-block">
-                                <label for="entryDate">Tarikh</label>
+                                <label for="entryDate">Date</label>
                                 <input type="date" id="entryDate" required>
                             </div>
                         </div>
 
                         <div class="form-row">
                             <div class="input-block">
-                                <label for="entryType">Jenis Aliran</label>
+                                <label for="entryType">Flow Type</label>
                                 <select id="entryType">
-                                    <option value="IN">Duit Masuk (+)</option>
-                                    <option value="OUT">Duit Keluar (-)</option>
+                                    <option value="IN">Money In (+)</option>
+                                    <option value="OUT">Money Out (-)</option>
                                 </select>
                             </div>
                             <div class="input-block">
-                                <label for="entryAmount">Jumlah (RM)</label>
+                                <label for="entryAmount">Amount (RM)</label>
                                 <input type="number" id="entryAmount" step="0.01" min="0.01" placeholder="0.00" required>
                             </div>
                         </div>
 
                         <div class="input-block">
-                            <label for="entryNote">Catatan / Sumber (Pilihan)</label>
-                            <input type="text" id="entryNote" placeholder="Contoh: Untung jualan, Makan, Minyak">
+                            <label for="entryNote">Notes / Source (Optional)</label>
+                            <input type="text" id="entryNote" placeholder="E.g. Sales profit, Food, Fuel">
                         </div>
 
-                        <button type="submit" class="btn btn-primary full-width">Simpan Rekod Harian</button>
+                        <button type="submit" class="btn btn-primary full-width">Save Daily Record</button>
                     </form>
                 </section>
 
-                <!-- Sejarah Kitaran dengan Filter Bulan & Tahun -->
+                <!-- Cycle History with Month & Year Filters -->
                 <section class="card">
                     <div class="section-header">
                         <div>
-                            <h3>Sejarah Transaksi</h3>
-                            <p class="small-muted">Tapis rekod mengikut bulan dan tahun</p>
+                            <h3>Transaction History</h3>
+                            <p class="small-muted">Filter records by month and year</p>
                         </div>
-                        <button id="exportCsvBtn" class="btn btn-outline btn-sm">⬇ Eksport CSV</button>
+                        <button id="exportCsvBtn" class="btn btn-outline btn-sm">⬇ Export CSV</button>
                     </div>
 
-                    <!-- Bar Filter Bulan & Tahun -->
+                    <!-- Month & Year Filter Bar -->
                     <div class="filter-bar">
-                        <select id="filterScope" class="filter-select" title="Skop Rekod">
-                            <option value="cycle">Kitaran Aktif Sahaja</option>
-                            <option value="all">Semua Kitaran</option>
+                        <select id="filterScope" class="filter-select" title="Record Scope">
+                            <option value="cycle">Active Cycle Only</option>
+                            <option value="all">All Cycles</option>
                         </select>
-                        <select id="filterMonth" class="filter-select" title="Tapis Bulan">
-                            <option value="ALL">Semua Bulan</option>
-                            <option value="0">Januari</option>
-                            <option value="1">Februari</option>
-                            <option value="2">Mac</option>
+                        <select id="filterMonth" class="filter-select" title="Filter Month">
+                            <option value="ALL">All Months</option>
+                            <option value="0">January</option>
+                            <option value="1">February</option>
+                            <option value="2">March</option>
                             <option value="3">April</option>
-                            <option value="4">Mei</option>
-                            <option value="5">Jun</option>
-                            <option value="6">Julai</option>
-                            <option value="7">Ogos</option>
+                            <option value="4">May</option>
+                            <option value="5">June</option>
+                            <option value="6">July</option>
+                            <option value="7">August</option>
                             <option value="8">September</option>
-                            <option value="9">Oktober</option>
+                            <option value="9">October</option>
                             <option value="10">November</option>
-                            <option value="11">Disember</option>
+                            <option value="11">December</option>
                         </select>
-                        <select id="filterYear" class="filter-select" title="Tapis Tahun">
-                            <option value="ALL">Semua Tahun</option>
+                        <select id="filterYear" class="filter-select" title="Filter Year">
+                            <option value="ALL">All Years</option>
                         </select>
                     </div>
 
-                    <!-- Ringkasan Hasil Tapisan -->
+                    <!-- Filter Results Summary -->
                     <div id="filterSummary" class="filter-summary">
-                        Menunjukkan 0 rekod
+                        Showing 0 records
                     </div>
 
                     <div class="table-wrapper">
@@ -186,51 +186,51 @@
                             <thead>
                                 <tr>
                                     <th>Hari</th>
-                                    <th>Tarikh</th>
-                                    <th>Catatan</th>
-                                    <th>Jumlah</th>
+                                    <th>Date</th>
+                                    <th>Notes</th>
+                                    <th>Amount</th>
                                     <th></th>
                                 </tr>
                             </thead>
                             <tbody id="entriesTableBody">
-                                <!-- Dijana oleh JS -->
+                                <!-- Generated by JS -->
                             </tbody>
                         </table>
                     </div>
                 </section>
             </div>
 
-            <!-- Kolum Kanan: Graf Garis & Target Tabung -->
+            <!-- Right Column: Line Chart & Savings Goals -->
             <div class="right-column">
-                <!-- Graf Garis Interaktif dengan Filter Tahun & Bulan -->
+                <!-- Interactive Line Chart with Year & Month Filters -->
                 <section class="card">
                     <div class="section-header">
                         <div>
-                            <h3>Analisis Trend Aliran Tunai</h3>
-                            <p class="small-muted" id="chartSubtitle">Paparan kitaran semasa (30 hari)</p>
+                            <h3>Cash Flow Trend Analysis</h3>
+                            <p class="small-muted" id="chartSubtitle">Current cycle view (30 days)</p>
                         </div>
                         <div class="chart-controls">
-                            <!-- Filter Tahun untuk Graf Setahun -->
-                            <select id="chartYearFilter" class="filter-select hidden" title="Pilih Tahun Graf"></select>
-                            <!-- Filter Bulan untuk Graf Bulanan -->
-                            <select id="chartMonthFilter" class="filter-select" title="Pilih Bulan Graf">
-                                <option value="CYCLE">Ikut Kitaran Aktif</option>
-                                <option value="0">Januari</option>
-                                <option value="1">Februari</option>
-                                <option value="2">Mac</option>
+                            <!-- Year Filter for Annual Chart -->
+                            <select id="chartYearFilter" class="filter-select hidden" title="Select Chart Year"></select>
+                            <!-- Month Filter for Monthly Chart -->
+                            <select id="chartMonthFilter" class="filter-select" title="Select Chart Month">
+                                <option value="CYCLE">Follow Active Cycle</option>
+                                <option value="0">January</option>
+                                <option value="1">February</option>
+                                <option value="2">March</option>
                                 <option value="3">April</option>
-                                <option value="4">Mei</option>
-                                <option value="5">Jun</option>
-                                <option value="6">Julai</option>
-                                <option value="7">Ogos</option>
+                                <option value="4">May</option>
+                                <option value="5">June</option>
+                                <option value="6">July</option>
+                                <option value="7">August</option>
                                 <option value="8">September</option>
-                                <option value="9">Oktober</option>
+                                <option value="9">October</option>
                                 <option value="10">November</option>
-                                <option value="11">Disember</option>
+                                <option value="11">December</option>
                             </select>
                             <div class="segmented-control">
-                                <button id="tabMonthly" class="seg-btn active">Sebulan</button>
-                                <button id="tabYearly" class="seg-btn">Setahun</button>
+                                <button id="tabMonthly" class="seg-btn active">Monthly</button>
+                                <button id="tabYearly" class="seg-btn">Yearly</button>
                             </div>
                         </div>
                     </div>
@@ -239,82 +239,82 @@
                     </div>
                 </section>
 
-                <!-- Target Tabung -->
+                <!-- Savings Goals -->
                 <section class="card">
                     <div class="section-header">
                         <div>
-                            <h3>Target Tabung Simpanan</h3>
-                            <p class="small-muted">Tetapkan matlamat kewangan anda</p>
+                            <h3>Savings Goals</h3>
+                            <p class="small-muted">Set your financial goals</p>
                         </div>
-                        <button id="addGoalBtn" class="btn btn-soft btn-sm">+ Tabung Baru</button>
+                        <button id="addGoalBtn" class="btn btn-soft btn-sm">+ New Savings Goal</button>
                     </div>
                     <div id="goalsList" class="goals-list">
-                        <!-- Kad tabung dijana oleh JS -->
+                        <!-- Savings goal cards generated by JS -->
                     </div>
                 </section>
             </div>
         </div>
     </main>
 
-    <!-- Modal: Cipta Kitaran Baru -->
+    <!-- Modal: Create New Cycle -->
     <div id="cycleModal" class="modal hidden">
         <div class="modal-content">
-            <h3>Cipta Pengiraan Baru</h3>
-            <p class="modal-desc">Namakan pengiraan 30 hari anda secara manual (contoh: Bajet Januari 2027).</p>
+            <h3>Create New Calculation</h3>
+            <p class="modal-desc">Namakan pengiraan 30 hari anda secara manual (contoh: Bajet January 2027).</p>
             <form id="cycleForm" class="form-group">
                 <div class="input-block">
-                    <label for="manualCycleName">Nama Pengiraan</label>
-                    <input type="text" id="manualCycleName" placeholder="Masukkan nama pengiraan..." required>
+                    <label for="manualCycleName">Calculation Name</label>
+                    <input type="text" id="manualCycleName" placeholder="Enter calculation name..." required>
                 </div>
                 <div class="modal-actions">
-                    <button type="button" class="btn btn-outline close-modal">Batal</button>
-                    <button type="submit" class="btn btn-primary">Mula Kiraan</button>
+                    <button type="button" class="btn btn-outline close-modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Start Calculation</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Modal: Edit Nama Kitaran -->
+    <!-- Modal: Edit Cycle Name -->
     <div id="editCycleModal" class="modal hidden">
         <div class="modal-content">
-            <h3>Edit Nama Kitaran</h3>
-            <p class="modal-desc">Kemaskini nama bagi kitaran pengiraan yang sedang aktif.</p>
+            <h3>Edit Cycle Name</h3>
+            <p class="modal-desc">Update the name of the currently active calculation cycle.</p>
             <form id="editCycleForm" class="form-group">
                 <div class="input-block">
-                    <label for="editCycleNameInput">Nama Kitaran Baharu</label>
-                    <input type="text" id="editCycleNameInput" placeholder="Masukkan nama baharu..." required>
+                    <label for="editCycleNameInput">New Cycle Name</label>
+                    <input type="text" id="editCycleNameInput" placeholder="Enter a new name..." required>
                 </div>
                 <div class="modal-actions">
-                    <button type="button" class="btn btn-outline close-modal">Batal</button>
-                    <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+                    <button type="button" class="btn btn-outline close-modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Modal: Tambah Target Tabung -->
+    <!-- Modal: Add Savings Goal -->
     <div id="goalModal" class="modal hidden">
         <div class="modal-content">
-            <h3>Tambah Target Tabung</h3>
-            <p class="modal-desc">Cipta tabung baharu untuk menjejak sasaran simpanan anda.</p>
+            <h3>Add Savings Goal</h3>
+            <p class="modal-desc">Create a new savings fund to track your savings target.</p>
             <form id="goalForm" class="form-group">
                 <div class="input-block">
-                    <label for="goalName">Nama Target</label>
-                    <input type="text" id="goalName" placeholder="Contoh: Basikal" required>
+                    <label for="goalName">Goal Name</label>
+                    <input type="text" id="goalName" placeholder="E.g. Bicycle" required>
                 </div>
                 <div class="form-row">
                     <div class="input-block">
-                        <label for="goalTarget">Sasaran (RM)</label>
+                        <label for="goalTarget">Target (RM)</label>
                         <input type="number" id="goalTarget" step="0.01" min="1" placeholder="400" required>
                     </div>
                     <div class="input-block">
-                        <label for="goalInitial">Simpanan Awal (RM)</label>
+                        <label for="goalInitial">Initial Savings (RM)</label>
                         <input type="number" id="goalInitial" step="0.01" min="0" value="0" required>
                     </div>
                 </div>
                 <div class="modal-actions">
-                    <button type="button" class="btn btn-outline close-modal">Batal</button>
-                    <button type="submit" class="btn btn-primary">Simpan Tabung</button>
+                    <button type="button" class="btn btn-outline close-modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Savings Goal</button>
                 </div>
             </form>
         </div>
