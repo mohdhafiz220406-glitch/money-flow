@@ -1,19 +1,19 @@
-const STORAGE_KEY = 'money_flow_saas_v5';
+const STORAGE_KEY = 'money_flow_saas_v6';
 
 const MONTH_NAMES = [
     'Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun',
     'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'
 ];
 
-// Data Permulaan (Default) — Tabung kosong, tempoh & kredit boleh diset ikut kitaran
+// Data Permulaan (Default) — Max 31 hari, kredit bermula 0 (user isi sendiri), tabung kosong
 let appData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
     activeCycleId: 'cycle-1',
     cycles: [
         {
             id: 'cycle-1',
             name: 'Kitaran Pertama',
-            maxDays: 30,
-            creditBudget: 1500,
+            maxDays: 31,
+            creditBudget: 0,
             entries: []
         }
     ],
@@ -29,8 +29,8 @@ function saveData() {
 
 function getActiveCycle() {
     const cycle = appData.cycles.find(c => c.id === appData.activeCycleId) || appData.cycles[0];
-    if (!cycle.maxDays) cycle.maxDays = 30;
-    if (typeof cycle.creditBudget !== 'number') cycle.creditBudget = 1500;
+    if (!cycle.maxDays) cycle.maxDays = 31;
+    if (typeof cycle.creditBudget !== 'number') cycle.creditBudget = 0;
     return cycle;
 }
 
@@ -70,6 +70,8 @@ function setupEventListeners() {
 
     // Modal Kitaran Baru
     document.getElementById('newCycleBtn').addEventListener('click', () => {
+        document.getElementById('newCycleMaxDays').value = '31';
+        document.getElementById('newCycleCreditBudget').value = '0';
         document.getElementById('cycleModal').classList.remove('hidden');
         document.getElementById('manualCycleName').focus();
     });
@@ -85,7 +87,7 @@ function setupEventListeners() {
         const newCycle = {
             id: 'cycle-' + Date.now(),
             name: nameInput,
-            maxDays: [28, 29, 30, 31].includes(maxDays) ? maxDays : 30,
+            maxDays: [28, 29, 30, 31].includes(maxDays) ? maxDays : 31,
             creditBudget,
             entries: []
         };
@@ -103,8 +105,8 @@ function setupEventListeners() {
     document.getElementById('editCycleBtn').addEventListener('click', () => {
         const activeCycle = getActiveCycle();
         document.getElementById('editCycleNameInput').value = activeCycle.name;
-        document.getElementById('editCycleMaxDays').value = activeCycle.maxDays || 30;
-        document.getElementById('editCycleCreditBudget').value = activeCycle.creditBudget ?? 1500;
+        document.getElementById('editCycleMaxDays').value = Math.min(31, activeCycle.maxDays || 31);
+        document.getElementById('editCycleCreditBudget').value = activeCycle.creditBudget ?? 0;
 
         document.getElementById('editCycleModal').classList.remove('hidden');
         document.getElementById('editCycleNameInput').focus();
@@ -120,7 +122,7 @@ function setupEventListeners() {
         const parsedCredit = Math.max(0, parseFloat(document.getElementById('editCycleCreditBudget').value) || 0);
 
         activeCycle.name = newName;
-        activeCycle.maxDays = [28, 29, 30, 31].includes(parsedDays) ? parsedDays : 30;
+        activeCycle.maxDays = [28, 29, 30, 31].includes(parsedDays) ? parsedDays : 31;
         activeCycle.creditBudget = parsedCredit;
 
         activeCycle.entries = activeCycle.entries.map(entry => ({
@@ -154,7 +156,7 @@ function setupEventListeners() {
     document.getElementById('entryForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const cycle = getActiveCycle();
-        const maxDays = cycle.maxDays || 30;
+        const maxDays = Math.min(31, cycle.maxDays || 31);
 
         const day = parseInt(document.getElementById('entryDay').value, 10);
         const date = document.getElementById('entryDate').value;
@@ -266,7 +268,7 @@ function renderCycleDropdown() {
     appData.cycles.forEach(cycle => {
         const opt = document.createElement('option');
         opt.value = cycle.id;
-        const days = cycle.maxDays || 30;
+        const days = Math.min(31, cycle.maxDays || 31);
         opt.textContent = `${cycle.name} (${days}h)`;
         if (cycle.id === appData.activeCycleId) opt.selected = true;
         select.appendChild(opt);
@@ -309,13 +311,13 @@ function populateYearDropdowns() {
 
 function renderDashboardStats() {
     const cycle = getActiveCycle();
-    const maxDays = cycle.maxDays || 30;
-    const creditBudget = cycle.creditBudget ?? 1500;
+    const maxDays = Math.min(31, cycle.maxDays || 31);
+    const creditBudget = cycle.creditBudget ?? 0;
 
     document.getElementById('activeCycleName').textContent = cycle.name;
 
     const dayInput = document.getElementById('entryDay');
-    dayInput.max = maxDays;
+    dayInput.max = 31;
 
     let totalIn = 0;
     let totalOut = 0;
@@ -328,13 +330,13 @@ function renderDashboardStats() {
     });
 
     const netBalance = totalIn - totalOut;
-    const daysCount = uniqueDays.size;
+    const daysCount = Math.min(maxDays, uniqueDays.size);
 
     const creditRemaining = creditBudget - totalOut;
     const creditUsedPct = creditBudget > 0 ? Math.min(100, (totalOut / creditBudget) * 100) : 0;
 
     const nextDay = daysCount < maxDays ? daysCount + 1 : maxDays;
-    if (!dayInput.value || parseInt(dayInput.value, 10) > maxDays) {
+    if (!dayInput.value || parseInt(dayInput.value, 10) > 31) {
         dayInput.value = nextDay;
     }
 
@@ -350,7 +352,7 @@ function renderDashboardStats() {
     if (creditBudgetEl) creditBudgetEl.textContent = formatRM(creditBudget);
     if (creditRemainingEl) {
         creditRemainingEl.textContent = formatRM(creditRemaining);
-        creditRemainingEl.classList.toggle('text-rose', creditRemaining < 0);
+        creditRemainingEl.classList.toggle('text-rose', creditBudget > 0 && creditRemaining < 0);
     }
     if (creditBarEl) {
         creditBarEl.style.width = `${creditUsedPct.toFixed(1)}%`;
@@ -540,7 +542,7 @@ function renderChart() {
 
         if (monthFilter === 'CYCLE') {
             const cycle = getActiveCycle();
-            const maxDays = cycle.maxDays || 30;
+            const maxDays = Math.min(31, cycle.maxDays || 31);
             chartSubtitle.textContent = `Trend harian bagi kitaran: ${cycle.name} (${maxDays} hari)`;
             labels = Array.from({ length: maxDays }, (_, i) => `H${i + 1}`);
             dataIn = new Array(maxDays).fill(0);
