@@ -1,17 +1,19 @@
-const STORAGE_KEY = 'money_flow_saas_v4';
+const STORAGE_KEY = 'money_flow_saas_v5';
 
 const MONTH_NAMES = [
     'Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun',
     'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'
 ];
 
-// Data Permulaan (Default) — Tabung bermula kosong supaya pengguna tambah sendiri
+// Data Permulaan (Default) — Tabung kosong, tempoh & kredit boleh diset ikut kitaran
 let appData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
     activeCycleId: 'cycle-1',
     cycles: [
         {
             id: 'cycle-1',
-            name: 'Kitaran Pertama (30 Hari)',
+            name: 'Kitaran Pertama',
+            maxDays: 30,
+            creditBudget: 1500,
             entries: []
         }
     ],
@@ -26,11 +28,14 @@ function saveData() {
 }
 
 function getActiveCycle() {
-    return appData.cycles.find(c => c.id === appData.activeCycleId) || appData.cycles[0];
+    const cycle = appData.cycles.find(c => c.id === appData.activeCycleId) || appData.cycles[0];
+    if (!cycle.maxDays) cycle.maxDays = 30;
+    if (typeof cycle.creditBudget !== 'number') cycle.creditBudget = 1500;
+    return cycle;
 }
 
 function formatRM(amount) {
-    return 'RM ' + parseFloat(amount).toFixed(2);
+    return 'RM ' + parseFloat(amount || 0).toFixed(2);
 }
 
 function getAvailableYears() {
@@ -72,11 +77,16 @@ function setupEventListeners() {
     document.getElementById('cycleForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const nameInput = document.getElementById('manualCycleName').value.trim();
+        const maxDays = parseInt(document.getElementById('newCycleMaxDays').value, 10);
+        const creditBudget = Math.max(0, parseFloat(document.getElementById('newCycleCreditBudget').value) || 0);
+
         if (!nameInput) return;
 
         const newCycle = {
             id: 'cycle-' + Date.now(),
             name: nameInput,
+            maxDays: [28, 29, 30, 31].includes(maxDays) ? maxDays : 30,
+            creditBudget,
             entries: []
         };
 
@@ -89,10 +99,13 @@ function setupEventListeners() {
         renderAll();
     });
 
-    // Edit Nama Kitaran Aktif
+    // Edit Kitaran Aktif
     document.getElementById('editCycleBtn').addEventListener('click', () => {
         const activeCycle = getActiveCycle();
         document.getElementById('editCycleNameInput').value = activeCycle.name;
+        document.getElementById('editCycleMaxDays').value = activeCycle.maxDays || 30;
+        document.getElementById('editCycleCreditBudget').value = activeCycle.creditBudget ?? 1500;
+
         document.getElementById('editCycleModal').classList.remove('hidden');
         document.getElementById('editCycleNameInput').focus();
     });
@@ -103,9 +116,19 @@ function setupEventListeners() {
         if (!newName) return;
 
         const activeCycle = getActiveCycle();
-        activeCycle.name = newName;
-        saveData();
+        const parsedDays = parseInt(document.getElementById('editCycleMaxDays').value, 10);
+        const parsedCredit = Math.max(0, parseFloat(document.getElementById('editCycleCreditBudget').value) || 0);
 
+        activeCycle.name = newName;
+        activeCycle.maxDays = [28, 29, 30, 31].includes(parsedDays) ? parsedDays : 30;
+        activeCycle.creditBudget = parsedCredit;
+
+        activeCycle.entries = activeCycle.entries.map(entry => ({
+            ...entry,
+            day: Math.min(entry.day, activeCycle.maxDays)
+        }));
+
+        saveData();
         document.getElementById('editCycleModal').classList.add('hidden');
         renderAll();
     });
@@ -131,12 +154,18 @@ function setupEventListeners() {
     document.getElementById('entryForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const cycle = getActiveCycle();
+        const maxDays = cycle.maxDays || 30;
 
-        const day = parseInt(document.getElementById('entryDay').value);
+        const day = parseInt(document.getElementById('entryDay').value, 10);
         const date = document.getElementById('entryDate').value;
         const type = document.getElementById('entryType').value;
         const amount = parseFloat(document.getElementById('entryAmount').value);
         const note = document.getElementById('entryNote').value.trim() || '-';
+
+        if (day < 1 || day > maxDays) {
+            alert(`Hari mestilah antara 1 hingga ${maxDays} untuk kitaran ini.`);
+            return;
+        }
 
         cycle.entries.push({
             id: 'ent-' + Date.now(),
@@ -152,28 +181,27 @@ function setupEventListeners() {
 
         document.getElementById('entryAmount').value = '';
         document.getElementById('entryNote').value = '';
-        if (day < 30) {
+        if (day < maxDays) {
             document.getElementById('entryDay').value = day + 1;
         }
 
         renderAll();
     });
 
-    // Filter Sejarah Transaksi (Skop, Bulan, Tahun)
+    // Filter Sejarah Transaksi
     document.getElementById('filterScope').addEventListener('change', renderEntriesTable);
     document.getElementById('filterMonth').addEventListener('change', renderEntriesTable);
     document.getElementById('filterYear').addEventListener('change', renderEntriesTable);
 
-    // Filter Graf (Bulan & Tahun)
+    // Filter Graf
     document.getElementById('chartMonthFilter').addEventListener('change', renderChart);
     document.getElementById('chartYearFilter').addEventListener('change', renderChart);
 
-    // Tab Graf Garis (Sebulan vs Setahun)
+    // Tab Graf Garis
     document.getElementById('tabMonthly').addEventListener('click', () => {
         currentChartMode = 'monthly';
         document.getElementById('tabMonthly').classList.add('active');
         document.getElementById('tabYearly').classList.remove('active');
-
         document.getElementById('chartMonthFilter').classList.remove('hidden');
         document.getElementById('chartYearFilter').classList.add('hidden');
         renderChart();
@@ -183,7 +211,6 @@ function setupEventListeners() {
         currentChartMode = 'yearly';
         document.getElementById('tabYearly').classList.add('active');
         document.getElementById('tabMonthly').classList.remove('active');
-
         document.getElementById('chartYearFilter').classList.remove('hidden');
         document.getElementById('chartMonthFilter').classList.add('hidden');
         renderChart();
@@ -239,7 +266,8 @@ function renderCycleDropdown() {
     appData.cycles.forEach(cycle => {
         const opt = document.createElement('option');
         opt.value = cycle.id;
-        opt.textContent = cycle.name;
+        const days = cycle.maxDays || 30;
+        opt.textContent = `${cycle.name} (${days}h)`;
         if (cycle.id === appData.activeCycleId) opt.selected = true;
         select.appendChild(opt);
     });
@@ -281,7 +309,13 @@ function populateYearDropdowns() {
 
 function renderDashboardStats() {
     const cycle = getActiveCycle();
+    const maxDays = cycle.maxDays || 30;
+    const creditBudget = cycle.creditBudget ?? 1500;
+
     document.getElementById('activeCycleName').textContent = cycle.name;
+
+    const dayInput = document.getElementById('entryDay');
+    dayInput.max = maxDays;
 
     let totalIn = 0;
     let totalOut = 0;
@@ -296,25 +330,51 @@ function renderDashboardStats() {
     const netBalance = totalIn - totalOut;
     const daysCount = uniqueDays.size;
 
-    const nextDay = daysCount < 30 ? daysCount + 1 : 30;
-    if (!document.getElementById('entryDay').value) {
-        document.getElementById('entryDay').value = nextDay;
+    const creditRemaining = creditBudget - totalOut;
+    const creditUsedPct = creditBudget > 0 ? Math.min(100, (totalOut / creditBudget) * 100) : 0;
+
+    const nextDay = daysCount < maxDays ? daysCount + 1 : maxDays;
+    if (!dayInput.value || parseInt(dayInput.value, 10) > maxDays) {
+        dayInput.value = nextDay;
     }
 
     document.getElementById('totalInText').textContent = formatRM(totalIn);
     document.getElementById('totalOutText').textContent = formatRM(totalOut);
     document.getElementById('netBalanceText').textContent = formatRM(netBalance);
-    document.getElementById('cycleProgressText').textContent = `${daysCount} / 30 Hari`;
+    document.getElementById('cycleProgressText').textContent = `${daysCount} / ${maxDays} Hari`;
+
+    const creditBudgetEl = document.getElementById('creditBudgetText');
+    const creditRemainingEl = document.getElementById('creditRemainingText');
+    const creditBarEl = document.getElementById('creditProgressBar');
+
+    if (creditBudgetEl) creditBudgetEl.textContent = formatRM(creditBudget);
+    if (creditRemainingEl) {
+        creditRemainingEl.textContent = formatRM(creditRemaining);
+        creditRemainingEl.classList.toggle('text-rose', creditRemaining < 0);
+    }
+    if (creditBarEl) {
+        creditBarEl.style.width = `${creditUsedPct.toFixed(1)}%`;
+    }
 
     const alertBox = document.getElementById('cycleAlert');
     const statusBadge = document.getElementById('cycleStatusBadge');
 
-    if (daysCount >= 30 || cycle.entries.some(e => e.day === 30)) {
-        statusBadge.innerHTML = `<span class="dot"></span> Status: Selesai (30 Hari)`;
-        alertBox.classList.remove('hidden');
-        alertBox.innerHTML = `🎉 <strong>Kiraan Sebulan Lengkap!</strong> Kitaran <em>"${cycle.name}"</em> telah mencapai 30 hari dengan baki bersih automatik sebanyak <strong>${formatRM(netBalance)}</strong>.`;
+    const alerts = [];
+    if (daysCount >= maxDays || cycle.entries.some(e => e.day === maxDays)) {
+        statusBadge.innerHTML = `<span class="dot"></span> Status: Selesai (${maxDays} Hari)`;
+        alerts.push(`🎉 <strong>Kiraan Kitaran Lengkap!</strong> Kitaran <em>"${cycle.name}"</em> telah mencapai ${maxDays} hari dengan baki bersih <strong>${formatRM(netBalance)}</strong>.`);
     } else {
-        statusBadge.innerHTML = `<span class="dot"></span> Status: Aktif`;
+        statusBadge.innerHTML = `<span class="dot"></span> Status: Aktif (${maxDays} Hari)`;
+    }
+
+    if (creditBudget > 0 && totalOut > creditBudget) {
+        alerts.push(`⚠️ <strong>Kredit Terlampaui!</strong> Perbelanjaan keluar (<strong>${formatRM(totalOut)}</strong>) melebihi bajet kredit <strong>${formatRM(creditBudget)}</strong> sebanyak <strong>${formatRM(totalOut - creditBudget)}</strong>.`);
+    }
+
+    if (alerts.length > 0) {
+        alertBox.classList.remove('hidden');
+        alertBox.innerHTML = alerts.join('<br>');
+    } else {
         alertBox.classList.add('hidden');
     }
 }
@@ -338,8 +398,8 @@ function getFilteredEntries() {
 
     return pool.filter(entry => {
         const d = new Date(entry.date);
-        const matchMonth = selectedMonth === 'ALL' || d.getMonth() === parseInt(selectedMonth);
-        const matchYear = selectedYear === 'ALL' || d.getFullYear() === parseInt(selectedYear);
+        const matchMonth = selectedMonth === 'ALL' || d.getMonth() === parseInt(selectedMonth, 10);
+        const matchYear = selectedYear === 'ALL' || d.getFullYear() === parseInt(selectedYear, 10);
         return matchMonth && matchYear;
     });
 }
@@ -480,39 +540,43 @@ function renderChart() {
 
         if (monthFilter === 'CYCLE') {
             const cycle = getActiveCycle();
-            chartSubtitle.textContent = `Trend harian bagi kitaran: ${cycle.name}`;
-            labels = Array.from({ length: 30 }, (_, i) => `H${i + 1}`);
-            dataIn = new Array(30).fill(0);
-            dataOut = new Array(30).fill(0);
+            const maxDays = cycle.maxDays || 30;
+            chartSubtitle.textContent = `Trend harian bagi kitaran: ${cycle.name} (${maxDays} hari)`;
+            labels = Array.from({ length: maxDays }, (_, i) => `H${i + 1}`);
+            dataIn = new Array(maxDays).fill(0);
+            dataOut = new Array(maxDays).fill(0);
 
             cycle.entries.forEach(e => {
-                if (e.day >= 1 && e.day <= 30) {
+                if (e.day >= 1 && e.day <= maxDays) {
                     if (e.type === 'IN') dataIn[e.day - 1] += e.amount;
                     else dataOut[e.day - 1] += e.amount;
                 }
             });
         } else {
-            const selectedMonthIdx = parseInt(monthFilter);
-            const currentYear = parseInt(document.getElementById('chartYearFilter').value) || new Date().getFullYear();
-            chartSubtitle.textContent = `Trend harian bulan ${MONTH_NAMES[selectedMonthIdx]} ${currentYear}`;
+            const selectedMonthIdx = parseInt(monthFilter, 10);
+            const currentYear = parseInt(document.getElementById('chartYearFilter').value, 10) || new Date().getFullYear();
+            const daysInMonth = new Date(currentYear, selectedMonthIdx + 1, 0).getDate();
+            chartSubtitle.textContent = `Trend harian bulan ${MONTH_NAMES[selectedMonthIdx]} ${currentYear} (${daysInMonth} hari)`;
 
-            labels = Array.from({ length: 31 }, (_, i) => `${i + 1}`);
-            dataIn = new Array(31).fill(0);
-            dataOut = new Array(31).fill(0);
+            labels = Array.from({ length: daysInMonth }, (_, i) => `${i + 1}`);
+            dataIn = new Array(daysInMonth).fill(0);
+            dataOut = new Array(daysInMonth).fill(0);
 
             appData.cycles.forEach(cycle => {
                 cycle.entries.forEach(e => {
                     const d = new Date(e.date);
                     if (d.getMonth() === selectedMonthIdx && d.getFullYear() === currentYear) {
                         const dayOfMonth = d.getDate() - 1;
-                        if (e.type === 'IN') dataIn[dayOfMonth] += e.amount;
-                        else dataOut[dayOfMonth] += e.amount;
+                        if (dayOfMonth >= 0 && dayOfMonth < daysInMonth) {
+                            if (e.type === 'IN') dataIn[dayOfMonth] += e.amount;
+                            else dataOut[dayOfMonth] += e.amount;
+                        }
                     }
                 });
             });
         }
     } else {
-        const selectedYear = parseInt(document.getElementById('chartYearFilter').value) || new Date().getFullYear();
+        const selectedYear = parseInt(document.getElementById('chartYearFilter').value, 10) || new Date().getFullYear();
         chartSubtitle.textContent = `Ringkasan aliran tunai bulanan sepanjang tahun ${selectedYear}`;
 
         labels = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogos', 'Sep', 'Okt', 'Nov', 'Dis'];
