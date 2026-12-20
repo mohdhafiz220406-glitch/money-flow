@@ -63,7 +63,7 @@
                     <span class="kpi-label">Kemajuan Kitaran</span>
                     <span class="kpi-icon indigo">📅</span>
                 </div>
-                <h2 id="cycleProgressText">0 / 30 Hari</h2>
+                <h2 id="cycleProgressText">0 / 31 Hari</h2>
                 <span class="kpi-foot">Tempoh kitaran semasa</span>
             </div>
 
@@ -94,7 +94,7 @@
                 <div class="progress-bar-bg credit-bar-bg">
                     <div id="creditProgressBar" class="progress-bar-fill credit-bar-fill" style="width: 0%"></div>
                 </div>
-                <span class="kpi-foot">Bajet: <strong id="creditBudgetText">RM 1500.00</strong></span>
+                <span class="kpi-foot">Bajet: <strong id="creditBudgetText">RM 0.00</strong></span>
             </div>
 
             <div class="card kpi-card highlight-card">
@@ -114,13 +114,13 @@
                 <section class="card">
                     <div class="card-title-group">
                         <h3>Rekod Transaksi Harian</h3>
-                        <p>Masukkan aliran tunai mengikut tempoh kitaran aktif.</p>
+                        <p>Masukkan aliran tunai mengikut tempoh kitaran aktif (maksimum 31 hari).</p>
                     </div>
 
                     <form id="entryForm" class="form-group">
                         <div class="form-row">
                             <div class="input-block">
-                                <label for="entryDay">Hari Ke-</label>
+                                <label for="entryDay">Hari Ke- (Maks 31)</label>
                                 <input type="number" id="entryDay" min="1" max="31" required>
                             </div>
                             <div class="input-block">
@@ -274,13 +274,13 @@
                         <select id="newCycleMaxDays">
                             <option value="28">28 Hari</option>
                             <option value="29">29 Hari</option>
-                            <option value="30" selected>30 Hari</option>
-                            <option value="31">31 Hari</option>
+                            <option value="30">30 Hari</option>
+                            <option value="31" selected>31 Hari</option>
                         </select>
                     </div>
                     <div class="input-block">
                         <label for="newCycleCreditBudget">Bajet Kredit (RM)</label>
-                        <input type="number" id="newCycleCreditBudget" step="0.01" min="0" value="1500" required>
+                        <input type="number" id="newCycleCreditBudget" step="0.01" min="0" value="0" required>
                     </div>
                 </div>
                 <div class="modal-actions">
