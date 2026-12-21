@@ -1,17 +1,17 @@
 const STORAGE_KEY = 'money_flow_saas_v6';
 
 const MONTH_NAMES = [
-    'Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun',
-    'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
 ];
 
-// Data Permulaan (Default) — Max 31 hari, kredit bermula 0 (user isi sendiri), tabung kosong
+// Initial Data — Max 31 days, credit starts at 0 (user-entered), empty goals
 let appData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
     activeCycleId: 'cycle-1',
     cycles: [
         {
             id: 'cycle-1',
-            name: 'Kitaran Pertama',
+            name: 'First Cycle',
             maxDays: 31,
             creditBudget: 0,
             entries: []
@@ -21,7 +21,7 @@ let appData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
 };
 
 let moneyChart = null;
-let currentChartMode = 'monthly'; // 'monthly' atau 'yearly'
+let currentChartMode = 'monthly'; // 'monthly' or 'yearly'
 
 function saveData() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
@@ -61,14 +61,34 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function setupEventListeners() {
-    // Tukar Kitaran
+    // Switch Cycle
     document.getElementById('cycleSelect').addEventListener('change', (e) => {
         appData.activeCycleId = e.target.value;
         saveData();
         renderAll();
     });
 
-    // Modal Kitaran Baru
+    // Quick Top Up Credit
+    document.getElementById('topupCreditBtn').addEventListener('click', () => {
+        const cycle = getActiveCycle();
+        const currentBudget = cycle.creditBudget || 0;
+        const input = prompt(
+            `Add credit budget (RM) to "${cycle.name}" (Current: RM ${currentBudget.toFixed(2)}):`,
+            '500'
+        );
+        if (input === null) return;
+
+        const addAmount = parseFloat(input);
+        if (!isNaN(addAmount) && addAmount > 0) {
+            cycle.creditBudget = currentBudget + addAmount;
+            saveData();
+            renderAll();
+        } else {
+            alert('Please enter a valid positive number.');
+        }
+    });
+
+    // New Cycle Modal
     document.getElementById('newCycleBtn').addEventListener('click', () => {
         document.getElementById('newCycleMaxDays').value = '31';
         document.getElementById('newCycleCreditBudget').value = '0';
@@ -101,7 +121,7 @@ function setupEventListeners() {
         renderAll();
     });
 
-    // Edit Kitaran Aktif
+    // Edit Active Cycle
     document.getElementById('editCycleBtn').addEventListener('click', () => {
         const activeCycle = getActiveCycle();
         document.getElementById('editCycleNameInput').value = activeCycle.name;
@@ -135,15 +155,15 @@ function setupEventListeners() {
         renderAll();
     });
 
-    // Padam Kitaran Aktif
+    // Delete Active Cycle
     document.getElementById('deleteCycleBtn').addEventListener('click', () => {
         if (appData.cycles.length <= 1) {
-            alert("Sekurang-kurangnya satu kitaran mesti kekal. Cipta kitaran baharu dahulu jika mahu memadam kitaran ini.");
+            alert('At least one cycle must remain. Create a new cycle first before deleting this one.');
             return;
         }
 
         const activeCycle = getActiveCycle();
-        const confirmed = confirm(`Padam kitaran "${activeCycle.name}" dan semua rekod transaksi di dalamnya? Tindakan ini tidak boleh diundur.`);
+        const confirmed = confirm(`Delete cycle "${activeCycle.name}" and all its entries? This cannot be undone.`);
         if (!confirmed) return;
 
         appData.cycles = appData.cycles.filter(c => c.id !== activeCycle.id);
@@ -152,7 +172,7 @@ function setupEventListeners() {
         renderAll();
     });
 
-    // Simpan Rekod Harian
+    // Save Daily Entry
     document.getElementById('entryForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const cycle = getActiveCycle();
@@ -165,7 +185,7 @@ function setupEventListeners() {
         const note = document.getElementById('entryNote').value.trim() || '-';
 
         if (day < 1 || day > maxDays) {
-            alert(`Hari mestilah antara 1 hingga ${maxDays} untuk kitaran ini.`);
+            alert(`Day must be between 1 and ${maxDays} for this cycle.`);
             return;
         }
 
@@ -190,16 +210,16 @@ function setupEventListeners() {
         renderAll();
     });
 
-    // Filter Sejarah Transaksi
+    // History Filters
     document.getElementById('filterScope').addEventListener('change', renderEntriesTable);
     document.getElementById('filterMonth').addEventListener('change', renderEntriesTable);
     document.getElementById('filterYear').addEventListener('change', renderEntriesTable);
 
-    // Filter Graf
+    // Chart Filters
     document.getElementById('chartMonthFilter').addEventListener('change', renderChart);
     document.getElementById('chartYearFilter').addEventListener('change', renderChart);
 
-    // Tab Graf Garis
+    // Chart Mode Tabs
     document.getElementById('tabMonthly').addEventListener('click', () => {
         currentChartMode = 'monthly';
         document.getElementById('tabMonthly').classList.add('active');
@@ -218,7 +238,7 @@ function setupEventListeners() {
         renderChart();
     });
 
-    // Modal Target Tabung
+    // Goal Modal
     document.getElementById('addGoalBtn').addEventListener('click', () => {
         document.getElementById('goalModal').classList.remove('hidden');
     });
@@ -242,14 +262,14 @@ function setupEventListeners() {
         renderGoals();
     });
 
-    // Tutup Modal
+    // Close Modals
     document.querySelectorAll('.close-modal').forEach(btn => {
         btn.addEventListener('click', () => {
             document.querySelectorAll('.modal').forEach(m => m.classList.add('hidden'));
         });
     });
 
-    // Eksport CSV
+    // Export CSV
     document.getElementById('exportCsvBtn').addEventListener('click', exportFilteredToCSV);
 }
 
@@ -269,7 +289,7 @@ function renderCycleDropdown() {
         const opt = document.createElement('option');
         opt.value = cycle.id;
         const days = Math.min(31, cycle.maxDays || 31);
-        opt.textContent = `${cycle.name} (${days}h)`;
+        opt.textContent = `${cycle.name} (${days}d)`;
         if (cycle.id === appData.activeCycleId) opt.selected = true;
         select.appendChild(opt);
     });
@@ -283,18 +303,18 @@ function populateYearDropdowns() {
     const prevTableYear = tableYearSelect.value;
     const prevChartYear = chartYearSelect.value;
 
-    tableYearSelect.innerHTML = `<option value="ALL">Semua Tahun</option>`;
+    tableYearSelect.innerHTML = `<option value="ALL">All Years</option>`;
     chartYearSelect.innerHTML = '';
 
     years.forEach(y => {
         const opt1 = document.createElement('option');
         opt1.value = y;
-        opt1.textContent = `Tahun ${y}`;
+        opt1.textContent = `Year ${y}`;
         tableYearSelect.appendChild(opt1);
 
         const opt2 = document.createElement('option');
         opt2.value = y;
-        opt2.textContent = `Tahun ${y}`;
+        opt2.textContent = `Year ${y}`;
         chartYearSelect.appendChild(opt2);
     });
 
@@ -343,19 +363,30 @@ function renderDashboardStats() {
     document.getElementById('totalInText').textContent = formatRM(totalIn);
     document.getElementById('totalOutText').textContent = formatRM(totalOut);
     document.getElementById('netBalanceText').textContent = formatRM(netBalance);
-    document.getElementById('cycleProgressText').textContent = `${daysCount} / ${maxDays} Hari`;
+    document.getElementById('cycleProgressText').textContent = `${daysCount} / ${maxDays} Days`;
 
     const creditBudgetEl = document.getElementById('creditBudgetText');
     const creditRemainingEl = document.getElementById('creditRemainingText');
-    const creditBarEl = document.getElementById('creditProgressBar');
+    const creditUsedEl = document.getElementById('creditUsedText');
+    const creditUsedPctEl = document.getElementById('creditUsedPercentText');
+    const creditRingEl = document.getElementById('creditProgressRing');
 
     if (creditBudgetEl) creditBudgetEl.textContent = formatRM(creditBudget);
+    if (creditUsedEl) creditUsedEl.textContent = formatRM(totalOut);
     if (creditRemainingEl) {
         creditRemainingEl.textContent = formatRM(creditRemaining);
         creditRemainingEl.classList.toggle('text-rose', creditBudget > 0 && creditRemaining < 0);
     }
-    if (creditBarEl) {
-        creditBarEl.style.width = `${creditUsedPct.toFixed(1)}%`;
+    if (creditUsedPctEl) {
+        const displayPct = creditBudget > 0 ? Math.round((totalOut / creditBudget) * 100) : 0;
+        creditUsedPctEl.textContent = `${displayPct}% used`;
+    }
+    if (creditRingEl) {
+        const circumference = 2 * Math.PI * 50; // r = 50 => ~314.16
+        const offset = circumference * (1 - creditUsedPct / 100);
+        creditRingEl.style.strokeDasharray = `${circumference}`;
+        creditRingEl.style.strokeDashoffset = `${offset}`;
+        creditRingEl.classList.toggle('over-limit', creditBudget > 0 && totalOut > creditBudget);
     }
 
     const alertBox = document.getElementById('cycleAlert');
@@ -363,14 +394,14 @@ function renderDashboardStats() {
 
     const alerts = [];
     if (daysCount >= maxDays || cycle.entries.some(e => e.day === maxDays)) {
-        statusBadge.innerHTML = `<span class="dot"></span> Status: Selesai (${maxDays} Hari)`;
-        alerts.push(`🎉 <strong>Kiraan Kitaran Lengkap!</strong> Kitaran <em>"${cycle.name}"</em> telah mencapai ${maxDays} hari dengan baki bersih <strong>${formatRM(netBalance)}</strong>.`);
+        statusBadge.innerHTML = `<span class="dot"></span> Status: Completed (${maxDays} Days)`;
+        alerts.push(`🎉 <strong>Cycle Complete!</strong> Cycle <em>"${cycle.name}"</em> has reached ${maxDays} days with a net balance of <strong>${formatRM(netBalance)}</strong>.`);
     } else {
-        statusBadge.innerHTML = `<span class="dot"></span> Status: Aktif (${maxDays} Hari)`;
+        statusBadge.innerHTML = `<span class="dot"></span> Status: Active (${maxDays} Days)`;
     }
 
     if (creditBudget > 0 && totalOut > creditBudget) {
-        alerts.push(`⚠️ <strong>Kredit Terlampaui!</strong> Perbelanjaan keluar (<strong>${formatRM(totalOut)}</strong>) melebihi bajet kredit <strong>${formatRM(creditBudget)}</strong> sebanyak <strong>${formatRM(totalOut - creditBudget)}</strong>.`);
+        alerts.push(`⚠️ <strong>Credit Exceeded!</strong> Expenses (<strong>${formatRM(totalOut)}</strong>) exceeded your credit budget of <strong>${formatRM(creditBudget)}</strong> by <strong>${formatRM(totalOut - creditBudget)}</strong>.`);
     }
 
     if (alerts.length > 0) {
@@ -420,12 +451,12 @@ function renderEntriesTable() {
     });
 
     summaryEl.innerHTML = `
-        <span><strong>${filtered.length}</strong> rekod dijumpai</span>
-        <span>Masuk: <strong class="text-emerald">${formatRM(sumIn)}</strong> | Keluar: <strong class="text-rose">${formatRM(sumOut)}</strong></span>
+        <span><strong>${filtered.length}</strong> records found</span>
+        <span>In: <strong class="text-emerald">${formatRM(sumIn)}</strong> | Out: <strong class="text-rose">${formatRM(sumOut)}</strong></span>
     `;
 
     if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#64748b; padding: 20px;">Tiada rekod sepadan dengan tapisan bulan/tahun ini.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#64748b; padding: 20px;">No records match this month/year filter.</td></tr>`;
         return;
     }
 
@@ -433,14 +464,14 @@ function renderEntriesTable() {
         const tr = document.createElement('tr');
         const isIncome = entry.type === 'IN';
         tr.innerHTML = `
-            <td><span class="badge-day">H-${entry.day}</span></td>
+            <td><span class="badge-day">D-${entry.day}</span></td>
             <td>${entry.date}</td>
             <td>${entry.note}</td>
             <td class="${isIncome ? 'text-emerald' : 'text-rose'}" style="font-weight:700;">
                 ${isIncome ? '+' : '-'} ${formatRM(entry.amount)}
             </td>
             <td style="text-align:right;">
-                <button class="delete-btn" onclick="deleteEntry('${entry.cycleId}', '${entry.id}')" title="Padam Rekod">✕</button>
+                <button class="delete-btn" onclick="deleteEntry('${entry.cycleId}', '${entry.id}')" title="Delete Entry">✕</button>
             </td>
         `;
         tbody.appendChild(tr);
@@ -460,7 +491,7 @@ function renderGoals() {
     container.innerHTML = '';
 
     if (appData.goals.length === 0) {
-        container.innerHTML = `<p class="small-muted">Belum ada target tabung. Klik "+ Tabung Baru" untuk mula.</p>`;
+        container.innerHTML = `<p class="small-muted">No savings goals yet. Click "+ New Goal" to start.</p>`;
         return;
     }
 
@@ -483,10 +514,10 @@ function renderGoals() {
                 <div class="progress-bar-fill" style="width: ${percent}%"></div>
             </div>
             <div class="goal-footer">
-                <span class="goal-eta">${remaining > 0 ? `Baki ${formatRM(remaining)} (~${etaDays}h)` : 'Tercapai! 🎉'}</span>
+                <span class="goal-eta">${remaining > 0 ? `Remaining ${formatRM(remaining)} (~${etaDays}d)` : 'Completed! 🎉'}</span>
                 <div class="goal-actions">
-                    <button class="btn btn-primary btn-sm" onclick="updateGoalAmount('${goal.id}')">+ Simpan</button>
-                    <button class="btn btn-outline btn-sm" onclick="deleteGoal('${goal.id}')">Padam</button>
+                    <button class="btn btn-primary btn-sm" onclick="updateGoalAmount('${goal.id}')">+ Deposit</button>
+                    <button class="btn btn-outline btn-sm" onclick="deleteGoal('${goal.id}')">Delete</button>
                 </div>
             </div>
         `;
@@ -498,7 +529,7 @@ function updateGoalAmount(goalId) {
     const goal = appData.goals.find(g => g.id === goalId);
     if (!goal) return;
 
-    const input = prompt(`Masukkan jumlah (RM) untuk ditambah ke tabung "${goal.name}":`, "10");
+    const input = prompt(`Enter amount (RM) to add to "${goal.name}":`, '10');
     if (input === null) return;
 
     const addAmount = parseFloat(input);
@@ -507,12 +538,12 @@ function updateGoalAmount(goalId) {
         saveData();
         renderGoals();
     } else {
-        alert("Sila masukkan angka yang sah.");
+        alert('Please enter a valid number.');
     }
 }
 
 function deleteGoal(goalId) {
-    if (!confirm("Padam target tabung ini?")) return;
+    if (!confirm('Delete this savings goal?')) return;
     appData.goals = appData.goals.filter(g => g.id !== goalId);
     saveData();
     renderGoals();
@@ -543,8 +574,8 @@ function renderChart() {
         if (monthFilter === 'CYCLE') {
             const cycle = getActiveCycle();
             const maxDays = Math.min(31, cycle.maxDays || 31);
-            chartSubtitle.textContent = `Trend harian bagi kitaran: ${cycle.name} (${maxDays} hari)`;
-            labels = Array.from({ length: maxDays }, (_, i) => `H${i + 1}`);
+            chartSubtitle.textContent = `Daily trend for cycle: ${cycle.name} (${maxDays} days)`;
+            labels = Array.from({ length: maxDays }, (_, i) => `D${i + 1}`);
             dataIn = new Array(maxDays).fill(0);
             dataOut = new Array(maxDays).fill(0);
 
@@ -558,7 +589,7 @@ function renderChart() {
             const selectedMonthIdx = parseInt(monthFilter, 10);
             const currentYear = parseInt(document.getElementById('chartYearFilter').value, 10) || new Date().getFullYear();
             const daysInMonth = new Date(currentYear, selectedMonthIdx + 1, 0).getDate();
-            chartSubtitle.textContent = `Trend harian bulan ${MONTH_NAMES[selectedMonthIdx]} ${currentYear} (${daysInMonth} hari)`;
+            chartSubtitle.textContent = `Daily trend for ${MONTH_NAMES[selectedMonthIdx]} ${currentYear} (${daysInMonth} days)`;
 
             labels = Array.from({ length: daysInMonth }, (_, i) => `${i + 1}`);
             dataIn = new Array(daysInMonth).fill(0);
@@ -579,9 +610,9 @@ function renderChart() {
         }
     } else {
         const selectedYear = parseInt(document.getElementById('chartYearFilter').value, 10) || new Date().getFullYear();
-        chartSubtitle.textContent = `Ringkasan aliran tunai bulanan sepanjang tahun ${selectedYear}`;
+        chartSubtitle.textContent = `Monthly cash flow summary for ${selectedYear}`;
 
-        labels = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogos', 'Sep', 'Okt', 'Nov', 'Dis'];
+        labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         dataIn = new Array(12).fill(0);
         dataOut = new Array(12).fill(0);
 
@@ -603,7 +634,7 @@ function renderChart() {
             labels: labels,
             datasets: [
                 {
-                    label: 'Duit Masuk (RM)',
+                    label: 'Money In (RM)',
                     data: dataIn,
                     borderColor: '#4f46e5',
                     backgroundColor: gradientIn,
@@ -615,7 +646,7 @@ function renderChart() {
                     tension: 0.35
                 },
                 {
-                    label: 'Duit Keluar (RM)',
+                    label: 'Money Out (RM)',
                     data: dataOut,
                     borderColor: '#e11d48',
                     backgroundColor: gradientOut,
@@ -664,19 +695,19 @@ function renderChart() {
 function exportFilteredToCSV() {
     const filtered = getFilteredEntries();
     if (filtered.length === 0) {
-        alert("Tiada data untuk dieksport bagi tapisan semasa.");
+        alert('No records to export for the current filter.');
         return;
     }
 
-    let csvContent = "data:text/csv;charset=utf-8,Hari,Tarikh,Jenis,Jumlah (RM),Catatan\n";
+    let csvContent = 'data:text/csv;charset=utf-8,Day,Date,Type,Amount (RM),Note\n';
     filtered.forEach(e => {
         csvContent += `${e.day},${e.date},${e.type},${e.amount.toFixed(2)},"${e.note}"\n`;
     });
 
     const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `MoneyFlow_Rekod_${new Date().toISOString().slice(0,10)}.csv`);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `MoneyFlow_Records_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
