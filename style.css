@@ -685,7 +685,6 @@ tr:last-child td {
     }
 }
 
-
 /* Circular Credit Card (Below Savings Goals) */
 .credit-circle-card {
     background: linear-gradient(135deg, #ffffff 0%, var(--indigo-50) 100%);
